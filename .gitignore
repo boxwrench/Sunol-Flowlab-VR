@@ -9,3 +9,4 @@ vite-dev.error.log
 *.tsbuildinfo
 *.local
 /AGENTS.md
+.agents/

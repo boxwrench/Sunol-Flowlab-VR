@@ -12,7 +12,7 @@ in-world reference library built around official California and EPA resources.
 
 ![Sunol FlowLab VR coagulation experiment and reference library in a water-quality lab](docs/images/sunol-flowlab-current/shot-0.png)
 
-**[Watch the narrated Quest demonstration](https://github.com/boxwrench/Sunol-Flowlab-VR/releases/download/v0.1.0/sunol-flowlab-vr-v0.1.0-demo.mp4)**
+**[Watch the narrated Quest demonstration on YouTube](https://youtu.be/-OmDBK1tSbk)**
 
 Sunol FlowLab VR is an open-source personal educational portfolio project
 inspired by drinking-water treatment. It presents one tabletop experiment in a
