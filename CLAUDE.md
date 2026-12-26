@@ -1,5 +1,14 @@
 # Sunol FlowLab VR Project Authority
 
+## Version 2 authority
+
+Version 2 is authorized by the product owner and governed by
+`docs/superpowers/specs/2026-12-26-flowlab-v2-design.md`. It is built on the `v2`
+branch in `src/water`, `src/sim/v2` and `src/references`, where the version 1 limits
+below on chemistry, jars and replay do not apply. Version 1 code and its rules stay in
+force until the owner approves the switch. `main` deploys automatically: never push
+version 2 work to it.
+
 ## Product boundary
 
 Version 1 is **Sunol FlowLab VR: Coagulation only**: one live authoritative simulation in a hero observation tank, one six-jar rack of static canonical dose presets, one world scale, and one scene. It is VR-first, with a desktop spectator experience at the same URL. The shipped experience uses physical instrumentation rather than floating application panels.
