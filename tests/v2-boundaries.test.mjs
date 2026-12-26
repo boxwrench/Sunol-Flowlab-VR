@@ -4,6 +4,10 @@ import test from 'node:test'
 
 const directories = ['src/water/', 'src/sim/v2/', 'src/references/']
 
+// Static, bare, dynamic and require forms, including subpaths.
+const browserImport =
+  /(?:\bfrom|\bimport(?:\s*\()?|\brequire\s*\()\s*['"`](?:react|react-dom|three|@react-three\/[^'"`/]+)(?:\/[^'"`]*)?['"`]/
+
 async function sourcesIn(relativeDirectory) {
   const directory = new URL(`../${relativeDirectory}`, import.meta.url)
   let names
@@ -31,7 +35,7 @@ async function assertNoSourceMatches(pattern) {
 }
 
 test('v2 model code stays browser-free', async () => {
-  await assertNoSourceMatches(/from ['"](react|three|@react-three)/)
+  await assertNoSourceMatches(browserImport)
   await assertNoSourceMatches(/Math\.random|Date\.now|performance\.now/)
   await assertNoSourceMatches(/\b(window|document)\./)
 })
