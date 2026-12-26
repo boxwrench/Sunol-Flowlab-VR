@@ -1,0 +1,128 @@
+{
+  "source": "USGS PHREEQC, commit ad051df9e511c5d3636386b4cf19fa0f8dd1903d, database phreeqc.dat",
+  "method": "Closed to air; Al(OH)3(a) allowed to precipitate; alum as Al2(SO4)3, alkalinity as NaHCO3",
+  "cases": [
+    { "water": "calm", "alum": 0, "added": 0, "ph": 7.6, "dissolvedAl": 0.0 },
+    {
+      "water": "calm",
+      "alum": 20,
+      "added": 0,
+      "ph": 7.04,
+      "dissolvedAl": 0.24
+    },
+    {
+      "water": "calm",
+      "alum": 40,
+      "added": 0,
+      "ph": 6.75,
+      "dissolvedAl": 0.15
+    },
+    {
+      "water": "calm",
+      "alum": 80,
+      "added": 0,
+      "ph": 6.32,
+      "dissolvedAl": 0.13
+    },
+    {
+      "water": "calm",
+      "alum": 40,
+      "added": 40,
+      "ph": 6.97,
+      "dissolvedAl": 0.22
+    },
+    { "water": "storm", "alum": 0, "added": 0, "ph": 7.4, "dissolvedAl": 0.0 },
+    {
+      "water": "storm",
+      "alum": 20,
+      "added": 0,
+      "ph": 6.89,
+      "dissolvedAl": 0.14
+    },
+    {
+      "water": "storm",
+      "alum": 40,
+      "added": 0,
+      "ph": 6.58,
+      "dissolvedAl": 0.1
+    },
+    {
+      "water": "storm",
+      "alum": 80,
+      "added": 0,
+      "ph": 6.04,
+      "dissolvedAl": 0.2
+    },
+    {
+      "water": "storm",
+      "alum": 40,
+      "added": 40,
+      "ph": 6.88,
+      "dissolvedAl": 0.14
+    },
+    {
+      "water": "lowAlkalinity",
+      "alum": 0,
+      "added": 0,
+      "ph": 7.0,
+      "dissolvedAl": 0.0
+    },
+    {
+      "water": "lowAlkalinity",
+      "alum": 20,
+      "added": 0,
+      "ph": 6.0,
+      "dissolvedAl": 0.21
+    },
+    {
+      "water": "lowAlkalinity",
+      "alum": 40,
+      "added": 0,
+      "ph": 5.42,
+      "dissolvedAl": 1.77
+    },
+    {
+      "water": "lowAlkalinity",
+      "alum": 80,
+      "added": 0,
+      "ph": 5.22,
+      "dissolvedAl": 5.8
+    },
+    {
+      "water": "lowAlkalinity",
+      "alum": 40,
+      "added": 40,
+      "ph": 6.55,
+      "dissolvedAl": 0.11
+    },
+    { "water": "cold", "alum": 0, "added": 0, "ph": 7.6, "dissolvedAl": 0.0 },
+    {
+      "water": "cold",
+      "alum": 20,
+      "added": 0,
+      "ph": 7.14,
+      "dissolvedAl": 0.07
+    },
+    {
+      "water": "cold",
+      "alum": 40,
+      "added": 0,
+      "ph": 6.87,
+      "dissolvedAl": 0.05
+    },
+    {
+      "water": "cold",
+      "alum": 80,
+      "added": 0,
+      "ph": 6.45,
+      "dissolvedAl": 0.08
+    },
+    {
+      "water": "cold",
+      "alum": 40,
+      "added": 40,
+      "ph": 7.09,
+      "dissolvedAl": 0.07
+    }
+  ]
+}
