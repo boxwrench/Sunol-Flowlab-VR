@@ -3,8 +3,8 @@
 Every narrated clip planned for FlowLab v2. Copy the quoted text exactly; the
 rest is direction.
 
-**54 clips, about 10 minutes in total.** 46 can be recorded now.
-8 are on hold because the finished model or a source page could change them.
+**54 clips, about 10 minutes in total.** 47 can be recorded now.
+7 are on hold because the finished model or a source page could change them.
 
 ## Recording notes
 
@@ -157,7 +157,7 @@ Aluminum hydroxide · about 14 seconds · **Record now**
 
 ### `why-solubility`
 
-Lowest-solubility pH range · about 16 seconds · **Hold**: check the exact page and wording in the EPA manual
+Lowest-solubility pH range · about 16 seconds · **Record now**
 
 > There's a narrow pH range where the least aluminum stays dissolved. E P A guidance puts it at about six point two to six point five. Below or above that range, more of it goes back into the water.
 
