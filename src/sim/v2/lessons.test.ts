@@ -54,6 +54,12 @@ describe('the lessons', () => {
     expect(cloud('storm', 30)).toBeLessThan(CLEAR)
   })
 
+  it('storm water: going well past a working dose neither helps nor hurts much', () => {
+    for (const alum of [40, 60, 80]) {
+      expect(cloud('storm', alum), `alum ${alum}`).toBeLessThan(1)
+    }
+  })
+
   it('low alkalinity: adding alkalinity widens the range that works', () => {
     const doses = [5, 10, 15, 20, 25, 30, 40, 50, 60, 80]
     const working = (added: number) =>
@@ -64,11 +70,36 @@ describe('the lessons', () => {
     expect(working(40)).toBeGreaterThanOrEqual(5)
   })
 
-  it('mixing: best speed is inside the range', () => {
-    const middle = cloud('calm', 30, 0, 40)
+  it('mixing: too slow leaves particles behind at modest doses', () => {
+    for (const [id, alum] of [
+      ['calm', 15],
+      ['cold', 30],
+      ['storm', 25],
+    ] as const) {
+      expect(cloud(id, alum, 0, 10), `${id} ${alum}`).toBeGreaterThan(
+        2 * cloud(id, alum, 0, 40),
+      )
+    }
+  })
 
-    expect(cloud('calm', 30, 0, 10)).toBeGreaterThan(2 * middle)
-    expect(cloud('calm', 30, 0, 150)).toBeGreaterThan(2 * middle)
+  it('mixing: too fast breaks floc', () => {
+    for (const [id, alum] of [
+      ['calm', 15],
+      ['calm', 40],
+      ['cold', 30],
+      ['storm', 25],
+      ['storm', 40],
+    ] as const) {
+      expect(cloud(id, alum, 0, 150), `${id} ${alum}`).toBeGreaterThan(
+        2 * cloud(id, alum, 0, 40),
+      )
+    }
+  })
+
+  it('mixing: at a heavy dose gentle mixing clears best', () => {
+    for (const id of ['calm', 'storm'] as const) {
+      expect(cloud(id, 40, 0, 10), id).toBeLessThan(cloud(id, 40, 0, 40))
+    }
   })
 
   it('cold: the same water clears less well than when warm', () => {
@@ -76,6 +107,19 @@ describe('the lessons', () => {
     const warm = runTrial(inputFor(warmWater, 30)).cloudiness
 
     expect(cloud('cold', 30)).toBeGreaterThan(1.5 * warm)
+  })
+
+  it('cold: the same water needs more alum than when warm', () => {
+    const lowestClear = (water: WaterState) =>
+      [25, 28, 30, 32, 35, 38, 40].find(
+        (alum) => runTrial(inputFor(water, alum)).cloudiness <= CLEAR,
+      )
+    const warm = lowestClear({ ...WATERS.cold, temperatureC: 20 })
+    const cold = lowestClear(WATERS.cold)
+
+    expect(warm).toBeDefined()
+    expect(cold).toBeDefined()
+    expect(cold!).toBeGreaterThan(warm!)
   })
 
   it('no water stores an answer', () => {
@@ -137,6 +181,9 @@ describe('runTrial', () => {
       inputFor(WATERS.calm, 30),
       inputFor(WATERS.calm, 30, 0, 150),
       inputFor(WATERS.storm, 30),
+      inputFor(WATERS.storm, 40),
+      inputFor(WATERS.storm, 80),
+      inputFor(WATERS.storm, 30, 0, 10),
       inputFor(WATERS.cold, 30),
     ]
 
@@ -144,6 +191,8 @@ describe('runTrial', () => {
       const coarse = runTrial(input, 0.125).cloudiness
       const fine = runTrial(input, 0.0625).cloudiness
 
+      // Equal results would mean the step length was never passed on.
+      expect(coarse).not.toBe(fine)
       expect(Math.abs(coarse - fine)).toBeLessThan(0.15)
     }
   })

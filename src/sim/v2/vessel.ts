@@ -239,7 +239,8 @@ function mixOnce(counts: Float64Array, rates: MixingRates): void {
       } else {
         // Splitting the merged floc between classes conserves mass exactly.
         const share = CLASS_MASS[j]! / CLASS_MASS[i]!
-        const joined = Math.min(smaller * (1 - Math.exp(-rate)), larger)
+        // Each joining floc uses only that share of a larger one.
+        const joined = Math.min(smaller * (1 - Math.exp(-rate)), larger / share)
         counts[j] = smaller - joined
         counts[i] = larger - joined * share
         counts[i + 1]! += joined * share
