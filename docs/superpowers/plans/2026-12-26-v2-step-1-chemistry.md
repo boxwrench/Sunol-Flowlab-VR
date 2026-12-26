@@ -32,8 +32,8 @@ v1 tracks 500 particles in one tank. v2 needs seven live vessels that agree. Eac
 A throwaway prototype was run before this plan was written:
 
 - pH matched USGS PHREEQC within 0.10 in 20 of 20 cases, and within 0.03 in 18.
-- A time step of 1 s gave a false "best mixing speed". Results settle at 0.125 s, so **the step is 0.125 s and must not be raised to save time** without rerunning Task 5's step-size test.
-- All 13 tuned settings were moved up and down 20%. In every case storm water stayed cloudy below 25 mg/L, and added alkalinity helped low-alkalinity water. Calm water's narrow window at 15 mg/L is more delicate: it closed in some cases, leaving calm water needing 25 to 35 mg/L. So calm water needing less alum than storm water is a result of these settings, not a firm law.
+- A time step of 1 s gave a false "best mixing speed". Most of that came from a wrong cap in the pair loop, found in the final review. With the cap fixed, the results tested settle at 0.125 s. **The step is 0.125 s and must not be raised to save time** without rerunning Task 5's step-size test.
+- All 13 tuned settings were moved up and down 20%. Rerun after the cap fix, added alkalinity helped low-alkalinity water in all 26 cases. Storm water stayed cloudy at 15 mg/L in 25 of them; the exception was `chargeZeroPh` raised 20%. Calm water's narrow window at 15 mg/L is more delicate: it closed in some cases, leaving calm water needing 25 to 35 mg/L. So calm water needing less alum than storm water is a result of these settings, not a firm law.
 
 **One lesson changed.** The design says too much alum makes calm water worse. The model shows something more specific: 15 mg/L works by neutralising charge, 20 mg/L overshoots and turns cloudy again, and 30 mg/L and up works by sweep floc. Beyond that, more alum barely helps while using chemical and alkalinity and making more sludge. This follows the design's rule to change the lesson, not the result.
 
@@ -474,7 +474,7 @@ Precompute per-class rates when a phase starts, not on every step. In mixing pha
 for i from n-2 down to 0, for j from i down to 0:
   b = G/6 * (d[i] + d[j])³ * efficiency * collisionSuccess * dt
   if i == j:  x = 0.5 b N[i]² / (1 + b N[i]);  N[i] -= 2x;  N[i+1] += x
-  else:       f = 2^(j-i);  x = min(N[j] (1 - exp(-b N[i])), N[i])
+  else:       f = 2^(j-i);  x = min(N[j] (1 - exp(-b N[i])), N[i] / f)
               N[j] -= x;  N[i] -= x f;  N[i+1] += x f
 for i from 1 to n-1:
   s = 0.01 * (G/40)^1.8 * (d[i]/100 µm)² / strength
@@ -543,10 +543,15 @@ it('low alkalinity: adding alkalinity widens the range that works', () => {
   expect(working(0)).toBeLessThanOrEqual(2)
   expect(working(40)).toBeGreaterThanOrEqual(5)
 })
-it('mixing: best speed is inside the range', () => {
-  const middle = cloud('calm', 30, 0, 40)
-  expect(cloud('calm', 30, 0, 10)).toBeGreaterThan(2 * middle)
-  expect(cloud('calm', 30, 0, 150)).toBeGreaterThan(2 * middle)
+// Changed after the cap fix: the best speed is not inside the range at every dose.
+it('mixing: too slow leaves particles behind at modest doses', () => {
+  // calm 15, cold 30, storm 25: G 10 is more than 2x cloudier than G 40
+})
+it('mixing: too fast breaks floc', () => {
+  // calm 15, calm 40, cold 30, storm 25, storm 40: G 150 is more than 2x cloudier than G 40
+})
+it('mixing: at a heavy dose gentle mixing clears best', () => {
+  // calm 40, storm 40: G 10 is clearer than G 40
 })
 it('cold: the same water clears less well than when warm', () => {
   // warm = WATERS.cold at 20 C
@@ -556,7 +561,8 @@ it('repeats exactly', () => {
   expect(runTrial(input)).toEqual(runTrial(input))
 })
 it('does not depend on step size', () => {
-  // calm 30 at G 40, calm 30 at G 150, storm 30 at G 40, cold 30 at G 40
+  // calm 30 at G 40, calm 30 at G 150, storm 30, 40 and 80 at G 40,
+  // storm 30 at G 10, cold 30 at G 40
   // |cloudiness(0.125) - cloudiness(0.0625)| < 0.15 for each
 })
 ```
@@ -573,7 +579,7 @@ Create a vessel and step it to `'done'`. `treatedWater` takes pH and alkalinity 
 - [ ] **Step 4: Run**
 
 Run: `npx vitest run src/sim/v2`
-Expected: PASS in under a minute. Prototype values at a 0.125 s step: calm 15, 20, 30 gave 1.9, 10.8, 1.6; storm 15 and 30 gave 144 and 0.3; calm 30 at G 10 and 150 gave 5.6 and 5.3; cold and warm at 30 gave 2.9 and 1.5. If a lesson fails, compare with these to find the coding error. Do not adjust `config.ts` or a threshold to get a pass: report it.
+Expected: PASS in under a minute. Values at a 0.125 s step, after the cap fix: calm 15, 20, 30 gave 1.8, 10.8, 1.6; storm 15 and 30 gave 144 and 0.3; calm 30 at G 10 and 150 gave 3.2 and 5.3; cold and warm at 30 gave 2.9 and 1.5. If a lesson fails, compare with these to find the coding error. Do not adjust `config.ts` or a threshold to get a pass: report it.
 
 - [ ] **Step 5: Run everything and commit**
 
@@ -676,7 +682,7 @@ Controls: water, alum (0 to 100), added alkalinity (0 to 100), mixing (10 to 150
 - [ ] **Step 2: Check it in a real browser**
 
 Run: `npm run dev`, then open `http://localhost:5173/chemistry.html`.
-Expected: no console errors. Calm water at 15, 20 and 30 mg/L reads about 1.9, 10.8 and 1.6. The v1 app at `/` still works.
+Expected: no console errors. Calm water at 15, 20 and 30 mg/L reads about 1.8, 10.8 and 1.6. The v1 app at `/` still works.
 
 - [ ] **Step 3: Confirm it is not published, then commit**
 

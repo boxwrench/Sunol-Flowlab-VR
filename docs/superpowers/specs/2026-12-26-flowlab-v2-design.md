@@ -194,7 +194,9 @@ Headless tests run every water across dose, alkalinity and mixing. They must sho
 - pH agrees with worked examples from cited sources;
 - the useful dose range differs between waters with no per-water optimum stored;
 - low-alkalinity water improves when alkalinity is added;
-- clarity has a best mixing speed inside the range, not at either end;
+- mixing too slowly leaves particles behind at modest doses, mixing too fast
+  breaks floc, and at a heavy dose gentle mixing clears best (changed
+  2026-12-26, after the model was corrected);
 - cold water needs different handling from the same water when warm;
 - mass is conserved and repeated runs are identical.
 

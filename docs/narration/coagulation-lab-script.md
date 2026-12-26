@@ -319,9 +319,9 @@ Debrief: clear but wasteful · about 9 seconds · **Hold**: confirm against the 
 
 ### `debrief-ph`
 
-Debrief: pH fell too far · about 9 seconds · **Hold**: confirm against the finished model
+Debrief: pH fell too far · about 12 seconds · **Hold**: confirm against the finished model
 
-> The alum used up the alkalinity, and the pH dropped. Adding more alum would make that worse. Try adding alkalinity first.
+> The alum used up most of the alkalinity, and the pH dropped. More alum would lower the pH further, and the water could still stay cloudy. Try adding alkalinity first.
 
 ### `debrief-shear`
 

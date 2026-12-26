@@ -347,6 +347,10 @@ export const CLAIMS: readonly Claim[] = [
     'Page 60',
     'Slow mixing has to be strong enough to bring particles together, but gentle enough not to break the floc.',
   ),
+  assumed(
+    'mixing-depends-on-dose',
+    'In this model, the mixing speed that clears the water best depends on the dose. At some doses the slowest mixing leaves many particles behind, but at heavier doses it can clear the water best. Where a middle speed works, the fastest mixing breaks floc and leaves the water cloudier. These patterns come from our settings. They are not rules for real water.',
+  ),
   supported(
     'Sourced',
     'floc-size-limit',
@@ -415,6 +419,7 @@ export const READOUT_CLAIMS: Readonly<Record<ReadoutId, readonly string[]>> = {
   ],
   mixing: [
     'mixing-balance',
+    'mixing-depends-on-dose',
     'floc-size-limit',
     'mixing-schedule',
     'cold-water-mixing',
