@@ -8,6 +8,20 @@ const directories = ['src/water/', 'src/sim/v2/', 'src/references/']
 const browserImport =
   /(?:\bfrom|\bimport(?:\s*\()?|\brequire\s*\()\s*['"`](?:react|react-dom|three|@react-three\/[^'"`/]+)(?:\/[^'"`]*)?['"`]/
 
+// Real randomness and clock reads; `updateDate(` and the like do not count.
+const clockOrRandom =
+  /Math\.random|Date\.now|performance\.now|\bnew\s+Date\b|(?<![\w$])Date\(/
+
+// Property access only, so a sentence ending "window." is allowed.
+const browserGlobal = /\b(?:window|document)(?:(?:\?\.|\.)(?=[\w$[(])|\[['"`])/
+
+// NTU as a word or identifier part, but not inside "eventual" or "century".
+const ntuLabel =
+  /(?<![A-Za-z])[Nn][Tt][Uu]s?(?![a-z])|(?<=[a-z0-9])N(?:TU|tu)s?(?![a-z])/
+
+const isSource = (name) =>
+  /\.(?:ts|tsx|mts|js|mjs)$/.test(name) && !/\.test\./.test(name)
+
 async function sourcesIn(relativeDirectory) {
   const directory = new URL(`../${relativeDirectory}`, import.meta.url)
   let names
@@ -18,12 +32,10 @@ async function sourcesIn(relativeDirectory) {
     throw error
   }
   return Promise.all(
-    names
-      .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-      .map(async (name) => ({
-        name: relativeDirectory + name,
-        source: await readFile(new URL(name, directory), 'utf8'),
-      })),
+    names.filter(isSource).map(async (name) => ({
+      name: relativeDirectory + name,
+      source: await readFile(new URL(name, directory), 'utf8'),
+    })),
   )
 }
 
@@ -36,8 +48,8 @@ async function assertNoSourceMatches(pattern) {
 
 test('v2 model code stays browser-free', async () => {
   await assertNoSourceMatches(browserImport)
-  await assertNoSourceMatches(/Math\.random|Date\.now|performance\.now/)
-  await assertNoSourceMatches(/\b(window|document)\./)
+  await assertNoSourceMatches(clockOrRandom)
+  await assertNoSourceMatches(browserGlobal)
 })
 
 test('v2 never stores an answer', async () => {
@@ -45,5 +57,5 @@ test('v2 never stores an answer', async () => {
 })
 
 test('v2 never claims NTU', async () => {
-  await assertNoSourceMatches(/\bNTU\b/)
+  await assertNoSourceMatches(ntuLabel)
 })
