@@ -59,7 +59,7 @@ describe('solveAttachment', () => {
       temperatureC: 18,
       solidsMgL: 20,
     }
-    const solve = (ph: number, totalMicromolL: number) => {
+    const solve = (ph: number, totalMicromolL: number, solidsMgL = 20) => {
       const equilibrium: Equilibrium = {
         ph,
         alkalinityMgL: 50,
@@ -67,7 +67,7 @@ describe('solveAttachment', () => {
         solidAluminumMgL: 2.3,
         totalAluminumMolL: totalMicromolL * 1e-6,
       }
-      return solveAttachment(water, equilibrium)
+      return solveAttachment({ ...water, solidsMgL }, equilibrium)
     }
 
     // demand 12 + 0.5 * 20 = 22, supply 88 * 0.5 = 44, charge 44 / 22 - 1 = 1.
@@ -82,6 +82,12 @@ describe('solveAttachment', () => {
     const acidic = solve(4, 22)
     expect(acidic.charge).toBeCloseTo(0.5, 10)
     expect(acidic.neutralisation).toBeCloseTo(0.29096046, 7) // e^-(0.5/0.45)^2
+
+    // No solids: demand is 12 alone, supply 36 * 0.5 = 18.
+    expect(solve(7, 36, 0).charge).toBeCloseTo(0.5, 10)
+
+    // Below the supply cap: (8 - 6) / 2 = 1 per aluminum, so 33 / 22 - 1.
+    expect(solve(6, 33).charge).toBeCloseTo(0.5, 10)
 
     // Charge cap: 176 * 0.5 / 22 - 1 = 3, held at 1.5.
     expect(solve(7, 176).charge).toBe(1.5)

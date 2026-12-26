@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { viscosityPaS } from '../../water/constants'
 import { WATERS, type WaterId } from '../../water/waterState'
 import {
   cloudiness,
@@ -131,6 +132,49 @@ describe('stepVessel', () => {
   })
 })
 
+describe('reference point', () => {
+  it('collides less often in cold, thicker water', () => {
+    const perEfficiency = (temperatureC: number) => {
+      const vessel = createVessel({
+        water: { ...WATERS.cold, temperatureC },
+        treatment: { alumMgL: 30, addedAlkalinityMgL: 0 },
+        mixingG: 40,
+      })
+      return (
+        vessel.rates.flocculation.collisions[0]! / vessel.attachment.efficiency
+      )
+    }
+    const ratio = perEfficiency(3) / perEfficiency(20)
+
+    expect(ratio).toBeLessThan(1)
+    expect(ratio).toBeCloseTo(Math.sqrt(viscosityPaS(20) / viscosityPaS(3)), 10)
+  })
+
+  it('counts precipitate as a quarter as cloudy as solids', () => {
+    const vessel = vesselFor('calm', 30, 40)
+    const { solidAluminumMgL } = vessel.equilibrium
+    expect(solidAluminumMgL).toBeGreaterThan(0)
+
+    expect(cloudiness(vessel)).toBeCloseTo(
+      WATERS.calm.solidsMgL + (0.25 * solidAluminumMgL * 78) / 26.98,
+      10,
+    )
+  })
+
+  it.each([
+    ['calm', 387.5, 1.567],
+    ['storm', 590.7, 0.322],
+  ] as const)('%s water at 30 alum and G 40', (id, microns, final) => {
+    const vessel = vesselFor(id, 30, 40)
+
+    stepVessel(vessel, RAPID_MIX_STEPS + FLOCCULATION_STEPS)
+    expect(Math.abs(meanFlocMicrons(vessel) / microns - 1)).toBeLessThan(0.01)
+
+    stepVessel(vessel, SETTLING_STEPS)
+    expect(Math.abs(cloudiness(vessel) / final - 1)).toBeLessThan(0.01)
+  })
+})
+
 describe('createVessel', () => {
   it('rejects bad mixing', () => {
     for (const mixingG of [Number.NaN, 9, 151]) {
@@ -144,6 +188,25 @@ describe('createVessel', () => {
     for (const stepSeconds of [0, -1, Number.NaN, Infinity]) {
       expect(() => createVessel(input, stepSeconds)).toThrow(RangeError)
       expect(() => createVessel(input, stepSeconds)).toThrow(/stepSeconds/)
+    }
+  })
+
+  it('rejects a step length that does not fill each phase exactly', () => {
+    const { input } = vesselFor('calm', 30, 40)
+
+    // 40 divides 1200 s but not 60 s; 1e12 is longer than every phase.
+    for (const stepSeconds of [0.7, 7, 40, 1e12]) {
+      expect(() => createVessel(input, stepSeconds)).toThrow(RangeError)
+      expect(() => createVessel(input, stepSeconds)).toThrow(/stepSeconds/)
+    }
+  })
+
+  it('accepts a step length that does', () => {
+    const { input } = vesselFor('calm', 30, 40)
+
+    // 0.1 + 0.2 leaves a quotient that is whole only up to rounding.
+    for (const stepSeconds of [0.0625, 0.125, 0.5, 1, 0.1 + 0.2]) {
+      expect(() => createVessel(input, stepSeconds)).not.toThrow()
     }
   })
 })

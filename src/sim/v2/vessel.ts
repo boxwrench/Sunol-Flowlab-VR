@@ -63,9 +63,8 @@ const MICRONS_PER_M = 1e6
 const GRAVITY = 9.81
 // Our assumption: mixing G is stated, and flocs are full strength, at 20 °C.
 const REFERENCE_C = 20
-// Our assumption: the floc and mixing that config.breakageRatePerS describes.
-const BREAKAGE_REFERENCE_G = 40
-const BREAKAGE_REFERENCE_M = 100e-6
+// Numerical: how far from whole a step count may be through rounding.
+const STEP_COUNT_TOLERANCE = 1e-9
 
 function hydroxideMgL(equilibrium: Equilibrium): number {
   return (equilibrium.solidAluminumMgL * HYDROXIDE_G_PER_MOL) / AL_G_PER_MOL
@@ -92,8 +91,9 @@ function mixingRates(
     }
     const perSecond =
       (config.breakageRatePerS *
-        (g / BREAKAGE_REFERENCE_G) ** config.breakageMixingPower *
-        (diameter / BREAKAGE_REFERENCE_M) ** config.breakageSizePower) /
+        (g / config.breakageReferenceG) ** config.breakageMixingPower *
+        (diameter / config.breakageReferenceDiameterM) **
+          config.breakageSizePower) /
       strength
     broken[i] = 1 - Math.exp(-perSecond * stepSeconds)
   }
@@ -120,6 +120,17 @@ function settlingFractions(
       1 - Math.exp((-metersPerSecond * stepSeconds) / config.settlingDepthM)
     )
   })
+}
+
+function wholeSteps(phaseSeconds: number, stepSeconds: number): number {
+  const exact = phaseSeconds / stepSeconds
+  const steps = Math.round(exact)
+  if (Math.abs(exact - steps) > STEP_COUNT_TOLERANCE * exact) {
+    throw new RangeError(
+      `stepSeconds must divide every phase into whole steps, got ${stepSeconds}`,
+    )
+  }
+  return steps
 }
 
 function phaseAt(stepIndex: number, rates: VesselRates): VesselPhase {
@@ -177,14 +188,14 @@ export function createVessel(
       stepSeconds,
     )
 
-  const rapidMixEnd = Math.round(config.rapidMixSeconds / stepSeconds)
+  const rapidMixEnd = wholeSteps(config.rapidMixSeconds, stepSeconds)
   const flocculationEnd =
-    rapidMixEnd + Math.round(config.flocculationSeconds / stepSeconds)
+    rapidMixEnd + wholeSteps(config.flocculationSeconds, stepSeconds)
   const rates: VesselRates = {
     rapidMixEnd,
     flocculationEnd,
     settlingEnd:
-      flocculationEnd + Math.round(config.settlingSeconds / stepSeconds),
+      flocculationEnd + wholeSteps(config.settlingSeconds, stepSeconds),
     rapidMix: ratesAt(config.rapidMixG),
     flocculation: ratesAt(mixingG),
     settled: settlingFractions(

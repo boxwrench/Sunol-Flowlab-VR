@@ -23,8 +23,12 @@ export const COAGULATION_CONFIG = Object.freeze({
   sweepHalfPerSolids: 0.015,
   // Fraction of collisions that stick at full efficiency. Our assumption.
   collisionSuccess: 0.4,
-  // 1/s. Our assumption, for a 100 µm floc at G = 40.
+  // 1/s. Our assumption, for a floc at the reference point below.
   breakageRatePerS: 0.01,
+  // Mixing intensity G, 1/s, that breakageRatePerS describes. Our assumption.
+  breakageReferenceG: 40,
+  // Floc size, m, that breakageRatePerS describes. Our assumption.
+  breakageReferenceDiameterM: 100e-6,
   // Exponent on mixing intensity G, dimensionless. Our assumption.
   breakageMixingPower: 1.8,
   // Exponent on floc size, dimensionless. Our assumption.
