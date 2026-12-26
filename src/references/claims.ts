@@ -20,10 +20,14 @@ export type SourceId =
   | 'usgsAlkalinity'
   | 'usgsTurbidity'
   | 'usgsPhreeqc'
+  | 'usgsColloids'
   | 'oregonCoagulation'
   | 'filipPivokonsky2026'
   | 'fitzpatrick2004'
   | 'jarvis2005'
+  | 'joudah2014'
+  | 'awwaM37'
+  | 'awwaB403'
 
 export interface Source {
   readonly title: string
@@ -73,6 +77,12 @@ export const SOURCES: Readonly<Record<SourceId, Source>> = {
     url: 'https://github.com/usgs-coupled/phreeqc3',
     publisher: 'U.S. Geological Survey',
   },
+  usgsColloids: {
+    title:
+      'Coprecipitation Effects in Solutions Containing Ferrous, Ferric, and Cupric Ions (Water-Supply Paper 1459-E, 1960)',
+    url: 'https://pubs.usgs.gov/wsp/1459e/report.pdf',
+    publisher: 'U.S. Geological Survey',
+  },
   oregonCoagulation: {
     title: 'Coagulation and Rapid Mixing',
     url: 'https://www.oregon.gov/oha/ph/HealthyEnvironments/DrinkingWater/Operations/Treatment/Documents/Coagulation.pdf',
@@ -94,9 +104,30 @@ export const SOURCES: Readonly<Record<SourceId, Source>> = {
     url: 'https://pubmed.ncbi.nlm.nih.gov/16000210/',
     publisher: 'Water Research 39(14), abstract on PubMed',
   },
+  joudah2014: {
+    title:
+      'Effect of Temperature on Floc Formation Process Efficiency and Subsequent Removal in Sedimentation Process',
+    url: 'https://jeasd.uomustansiriyah.edu.iq/index.php/jeasd/article/download/848/698/757',
+    publisher: 'Journal of Engineering and Development 18(4), 2014',
+  },
+  // Named only, never used as support: we have not read either document. The
+  // links go to AWWA's own public lists.
+  awwaM37: {
+    title:
+      'M37 Coagulation, Clarification, and Filtration in Water Treatment, Fourth Edition',
+    url: 'https://www.awwa.org/manuals/',
+    publisher: 'American Water Works Association',
+  },
+  awwaB403: {
+    title: 'ANSI/AWWA B403 Aluminum Sulfate: Liquid, Ground, or Lump',
+    url: 'https://www.awwa.org/standards/standards-list/',
+    publisher: 'American Water Works Association',
+  },
 }
 
-// Every source below was opened and read on this date.
+// The date each source behind a claim was checked. The cited pages were read as
+// text, except: fitzpatrick2004 and jarvis2005 as abstracts only, and usgsPh,
+// usgsAlkalinity and usgsTurbidity as passages quoted by a page-fetching tool.
 const CHECKED_ON = '2026-12-26'
 
 function supported(
@@ -140,15 +171,15 @@ export const CLAIMS: readonly Claim[] = [
     'Sourced',
     'alkalinity-meaning',
     'usgsAlkalinity',
-    'Overview',
+    'Alkalinity and Acid Neutralizing Capacity',
     'Alkalinity is how well water can neutralize acid. Water with more of it holds its pH steadier.',
   ),
   supported(
     'Sourced',
     'alkalinity-unit',
     'epaEnhancedCoagulation',
-    'Page 5-6',
-    'Alkalinity is reported in mg/L as calcium carbonate, whatever is really providing it.',
+    'Pages 5-6 to 5-7',
+    'Alkalinity is reported in mg/L as calcium carbonate, although other dissolved substances can add to it.',
   ),
   supported(
     'Simplified',
@@ -208,9 +239,9 @@ export const CLAIMS: readonly Claim[] = [
   supported(
     'Sourced',
     'particles-negative',
-    'epaEnhancedCoagulation',
-    'Page A-11',
-    'Many particles in natural water stay suspended because they carry negative charge. Aluminum from the coagulant upsets that, so they can be removed.',
+    'usgsColloids',
+    'Page 98',
+    'Clay and most other solids suspended in natural water carry a negative charge. Particles with the same charge push each other apart, which helps keep them from settling.',
   ),
   supported(
     'Sourced',
@@ -228,11 +259,11 @@ export const CLAIMS: readonly Claim[] = [
   ),
   assumed(
     'charge-settings',
-    'The charge reading is a relative scale: minus one is untreated and zero is neutral. We chose how much alum a water needs to reach zero, how pH changes that, and how close to zero particles must be to stick.',
+    'The charge reading is a relative scale: minus one is untreated and zero is neutral. We chose how much alum a water needs to reach zero, how pH changes that, and how close to zero particles must be to stick. Reaching zero here takes more alum than the under 5 mg/L that an Oregon state guide links to charge cancelling.',
   ),
   assumed(
     'two-mechanisms',
-    'The lab treats charge cancelling and sweep floc as two separate chances for particles to stick. In real water they can affect each other.',
+    'The lab treats charge cancelling and sweep floc as two separate chances for particles to stick.',
   ),
 
   // Cloudiness
@@ -252,15 +283,15 @@ export const CLAIMS: readonly Claim[] = [
     'cloudiness-ignores-size',
     'epaTurbidityProvisions',
     'Page B-1',
-    'How particles scatter light depends partly on their size. Our scale leaves that out and counts only how much is still suspended.',
+    'How particles scatter light depends partly on their size. Our scale leaves that out and counts only how much is still suspended, with aluminum hydroxide counting a quarter as much as the same weight of clay.',
   ),
   assumed(
     'settling-in-one-depth',
     'While floc settles, the lab treats the water as evenly mixed, with one cloudiness for the whole vessel. Jars and the big tank use the same depth.',
   ),
   assumed(
-    'calm-water-doses',
-    'In the calm water, 15 mg/L of alum works, 20 overshoots and 30 works again. That pattern comes from the settings of this model. It is not a rule for real water.',
+    'more-alum-can-overshoot',
+    'In some waters a little more alum can make the result worse, and more still can clear it again. That pattern comes from the settings of this model. It is not a rule for real water.',
   ),
   assumed(
     'not-operating-guidance',
@@ -273,7 +304,7 @@ export const CLAIMS: readonly Claim[] = [
     'cold-water-thicker',
     'epaTurbidityProvisions',
     'Page 91',
-    'Cold water is thicker than warm water.',
+    'Water resists flowing more as it gets colder.',
   ),
   supported(
     'Simplified',
@@ -302,6 +333,13 @@ export const CLAIMS: readonly Claim[] = [
   ),
 
   // Mixing
+  supported(
+    'Simplified',
+    'cold-water-mixing',
+    'joudah2014',
+    'Equation 1, page 177',
+    'The same mixer setting stirs cold, thicker water less strongly. The lab assumes the mixer puts in the same power at every temperature, and takes each setting as its strength at 20 °C.',
+  ),
   supported(
     'Sourced',
     'mixing-balance',
@@ -361,7 +399,7 @@ export const READOUT_CLAIMS: Readonly<Record<ReadoutId, readonly string[]>> = {
     'turbidity-meaning',
     'cloudiness-ignores-size',
     'settling-in-one-depth',
-    'calm-water-doses',
+    'more-alum-can-overshoot',
     'not-operating-guidance',
     'invented-waters',
   ],
@@ -369,6 +407,7 @@ export const READOUT_CLAIMS: Readonly<Record<ReadoutId, readonly string[]>> = {
     'cold-water-thicker',
     'cold-water-settling',
     'water-thickness-formula',
+    'cold-water-mixing',
     'cold-floc-growth',
     'cold-floc-strength',
     'aluminum-in-cold-water',
@@ -378,6 +417,7 @@ export const READOUT_CLAIMS: Readonly<Record<ReadoutId, readonly string[]>> = {
     'mixing-balance',
     'floc-size-limit',
     'mixing-schedule',
+    'cold-water-mixing',
     'collision-and-breakage-settings',
   ],
 }

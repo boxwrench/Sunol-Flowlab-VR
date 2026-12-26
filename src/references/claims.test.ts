@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { CLAIMS, READOUT_CLAIMS, SOURCES } from './claims'
 
+// Advice about a dose, or a stated amount of alum to use.
+const doseAdvice =
+  /\b(?:should|recommended|optimum|best|ideal) dose\b|\d\s*mg\/L (?:of )?alum\b|\balum (?:at|dose of) (?:about )?\d|\b(?:use|add|dose) (?:about )?\d[\d.]*\s*mg\/L/i
+
 const claimIds = CLAIMS.map(({ id }) => id)
 
 describe('claims', () => {
@@ -59,7 +63,23 @@ describe('claims', () => {
 
   it('never recommends a dose', () => {
     for (const { text } of CLAIMS) {
-      expect(text).not.toMatch(/\b(should|recommended|optimum) dose\b/i)
+      expect(text).not.toMatch(doseAdvice)
     }
+  })
+
+  it.each([
+    'The best dose is low.',
+    'This is the ideal dose.',
+    'Here 30 mg/L of alum works.',
+    'In this water, use 30 mg/L.',
+  ])('would catch: %s', (text) => {
+    expect(text).toMatch(doseAdvice)
+  })
+
+  it.each([
+    'Each mg/L of alum uses up alkalinity.',
+    'It takes more alum than the under 5 mg/L in the guide.',
+  ])('would allow: %s', (text) => {
+    expect(text).not.toMatch(doseAdvice)
   })
 })
