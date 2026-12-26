@@ -5,7 +5,7 @@ import {
   SOURCES,
   type Claim,
 } from './references/claims'
-import { COAGULATION_CONFIG } from './sim/v2/config'
+import type { Attachment } from './sim/v2/attachment'
 import { runTrial, type TrialResult } from './sim/v2/runTrial'
 import { WATERS, type WaterId } from './water/waterState'
 
@@ -57,13 +57,48 @@ interface Readout {
   readonly unit: string
   readonly claimIds: readonly string[]
   readonly value: (result: TrialResult, settings: Settings) => string
+  // Further lines under the value, in words.
+  readonly detail?: (result: TrialResult) => readonly string[]
 }
 
-function chargeWords(charge: number): string {
-  // Particles stick within the model's own neutralisation width of neutral.
-  if (charge < -COAGULATION_CONFIG.neutralisationWidth) return 'pushing apart'
-  if (charge > COAGULATION_CONFIG.neutralisationWidth) return 'overshot'
-  return 'can stick'
+/** Like toFixed, but never "-0.00". */
+function fixed(value: number, places: number): string {
+  const text = value.toFixed(places)
+  return Number(text) === 0 ? (0).toFixed(places) : text
+}
+
+// Where this page changes its words, on the model's 0 to 1 scales. These only
+// describe the model; they say nothing about whether a dose is a good one.
+// Our assumption: all three cut-offs.
+const CHARGE_STICKS_FROM = 0.75 // neutralisation
+const CHARGE_PARTLY_FROM = 0.25 // neutralisation
+const SWEEP_PARTLY_FROM = 0.25 // sweep
+const SWEEP_STRONG_FROM = 0.5 // sweep
+
+function chargeWords({ charge, neutralisation }: Attachment): string {
+  if (neutralisation >= CHARGE_STICKS_FROM) return 'can stick'
+  const side = charge < 0 ? 'pushing apart' : 'overshot'
+  return neutralisation >= CHARGE_PARTLY_FROM
+    ? `${side}, sticks only partly`
+    : side
+}
+
+function sweepWords({ sweep }: Attachment): string {
+  if (sweep >= SWEEP_STRONG_FROM) return 'strongly catching particles'
+  if (sweep >= SWEEP_PARTLY_FROM) return 'partly catching particles'
+  return 'weak'
+}
+
+function chargeDetail({ attachment }: TrialResult): string[] {
+  const lines = [
+    `Sweep floc: ${sweepWords(attachment)} (${fixed(attachment.sweep, 2)} on a scale of 0 to 1)`,
+  ]
+  const overshot =
+    attachment.charge > 0 && attachment.neutralisation < CHARGE_STICKS_FROM
+  if (overshot && attachment.sweep >= SWEEP_STRONG_FROM) {
+    lines.push('Charge has overshot, but sweep floc can still clear the water.')
+  }
+  return lines
 }
 
 const READOUTS: readonly Readout[] = [
@@ -71,62 +106,65 @@ const READOUTS: readonly Readout[] = [
     title: 'Cloudiness after settling',
     unit: 'relative scale',
     claimIds: READOUT_CLAIMS.cloudiness,
-    value: (r) => r.cloudiness.toFixed(2),
+    value: (r) => fixed(r.cloudiness, 2),
   },
   {
     title: 'pH',
     unit: '',
     claimIds: READOUT_CLAIMS.ph,
-    value: (r) => r.equilibrium.ph.toFixed(2),
+    value: (r) => fixed(r.equilibrium.ph, 2),
   },
   {
-    title: 'Alkalinity',
+    title: 'Alkalinity after treatment',
     unit: 'mg/L as CaCO3',
     claimIds: READOUT_CLAIMS.alkalinity,
-    value: (r) => r.equilibrium.alkalinityMgL.toFixed(1),
+    value: (r) => fixed(r.equilibrium.alkalinityMgL, 1),
   },
   {
-    title: 'Particle charge (relative)',
+    title: 'Particle charge alone (relative)',
     unit: '',
     claimIds: READOUT_CLAIMS.charge,
-    value: ({ attachment: { charge } }) =>
-      `${charge.toFixed(2)}, ${chargeWords(charge)}`,
+    value: ({ attachment }) =>
+      `${fixed(attachment.charge, 2)}, ${chargeWords(attachment)}`,
+    detail: chargeDetail,
   },
   {
     title: 'Dissolved aluminum',
-    unit: 'mg/L',
+    unit: 'mg/L as Al',
     claimIds: READOUT_CLAIMS.dissolvedAluminum,
-    value: (r) => r.equilibrium.dissolvedAluminumMgL.toFixed(2),
+    value: (r) => fixed(r.equilibrium.dissolvedAluminumMgL, 2),
   },
   {
     title: 'Solid aluminum',
-    unit: 'mg/L',
+    unit: 'mg/L as Al',
     claimIds: READOUT_CLAIMS.solidAluminum,
-    value: (r) => r.equilibrium.solidAluminumMgL.toFixed(2),
+    value: (r) => fixed(r.equilibrium.solidAluminumMgL, 2),
   },
   {
     title: 'Floc size after slow mixing',
     unit: 'µm',
     // Floc size has no list of its own, so these are the claims about it.
     claimIds: ['floc-size-limit', 'collision-and-breakage-settings'],
-    value: (r) => r.flocMicrons.toFixed(0),
+    value: (r) => fixed(r.flocMicrons, 0),
   },
   {
     title: 'Temperature',
     unit: '°C',
     claimIds: READOUT_CLAIMS.temperature,
-    value: (r) => r.treatedWater.temperatureC.toFixed(0),
+    value: (r) => fixed(r.treatedWater.temperatureC, 0),
   },
   {
-    title: 'Mixing',
+    title: 'Slow mixing speed',
     unit: 'per second',
     claimIds: READOUT_CLAIMS.mixing,
-    value: (_, settings) => settings.mixing.toFixed(0),
+    value: (_, settings) => fixed(settings.mixing, 0),
   },
 ]
 
-const LINE_DOSES = Array.from({ length: 21 }, (_, i) => i * 5)
 const MAX_DOSE = 100
+const DOSE_COUNT = MAX_DOSE + 1 // every 1 mg/L, from 0
+const COARSE_STEP = 5 // these doses are worked out first, and tabulated
+const ANNOUNCE_AFTER_MS = 700
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const CHART_HEIGHT = 300
 const MARGIN = { top: 12, right: 14, bottom: 46, left: 56 }
@@ -153,9 +191,37 @@ const settings: Settings = { water: 'calm', alum: 15, added: 0, mixing: 40 }
 // The result at the current settings; null until it has been worked out.
 let current: TrialResult | null = null
 let currentStale = true
-let line: number[] = [] // cloudiness at LINE_DOSES, filled one per frame
+// Cloudiness by alum dose in mg/L, filled one per frame.
+let line = emptyLine()
+let filled = 0
+let axisHighest = 0 // only grows while one line is current
+let announceTimer = 0
+let tableShows = ''
 let frameRequested = false
 let lastFrameWasCurrent = false
+
+function emptyLine(): (number | undefined)[] {
+  return new Array<number | undefined>(DOSE_COUNT).fill(undefined)
+}
+
+function record(dose: number, cloudiness: number): void {
+  if (line[dose] !== undefined) return
+  line[dose] = cloudiness
+  filled += 1
+}
+
+/** Every fifth dose first, for the shape; then outwards from the current one. */
+function nextDose(): number {
+  for (let dose = 0; dose <= MAX_DOSE; dose += COARSE_STEP) {
+    if (line[dose] === undefined) return dose
+  }
+  for (let away = 0; away <= MAX_DOSE; away += 1) {
+    for (const dose of [settings.alum - away, settings.alum + away]) {
+      if (dose >= 0 && dose <= MAX_DOSE && line[dose] === undefined) return dose
+    }
+  }
+  throw new Error('the line is already complete')
+}
 
 function trial(alumMgL: number): TrialResult {
   return runTrial({
@@ -189,8 +255,9 @@ function buildSliders(): void {
     const row = element('div', '', 'slider')
     const name = element('label', label)
     name.htmlFor = id
-    const output = element('output')
-    output.htmlFor.add(id)
+    // Not an <output>: the slider's own value is already read out.
+    const shown = element('span', '', 'slider-value')
+    shown.setAttribute('aria-hidden', 'true')
     const input = element('input')
     input.type = 'range'
     input.id = id
@@ -204,15 +271,15 @@ function buildSliders(): void {
     ends.setAttribute('aria-hidden', 'true')
     ends.append(element('span', String(min)), element('span', String(max)))
     const show = () => {
-      output.textContent = `${input.value} ${unit}`
-      input.setAttribute('aria-valuetext', output.textContent)
+      shown.textContent = `${input.value} ${unit}`
+      input.setAttribute('aria-valuetext', shown.textContent)
     }
     input.addEventListener('input', () => {
       show()
       changeSetting(id, Number(input.value))
     })
     show()
-    row.append(name, output, input, ends)
+    row.append(name, shown, input, ends)
     list.append(row)
   }
 }
@@ -238,13 +305,19 @@ function claimItem(claim: Claim): HTMLLIElement {
   return item
 }
 
-function buildReadouts(): HTMLElement[] {
+interface Card {
+  readonly value: HTMLElement
+  readonly detail: HTMLElement
+}
+
+function buildReadouts(): Card[] {
   const list = byId('readouts')
   return READOUTS.map(({ title, unit, claimIds }) => {
     const card = element('article', '', 'readout')
     const value = element('span', '…')
-    const line = element('p', '', 'value')
-    line.append(value, ' ', element('small', unit))
+    const headline = element('p', '', 'value')
+    headline.append(value, ' ', element('small', unit))
+    const detail = element('div', '', 'detail')
 
     const why = element('details')
     const summary = element('summary', 'Why?')
@@ -257,9 +330,9 @@ function buildReadouts(): HTMLElement[] {
     }
     why.append(summary, claims)
 
-    card.append(element('h3', title), line, why)
+    card.append(element('h3', title), headline, detail, why)
     list.append(card)
-    return value
+    return { value, detail }
   })
 }
 
@@ -293,8 +366,12 @@ function drawChart(): void {
   chart.setAttribute('viewBox', `0 0 ${width} ${CHART_HEIGHT}`)
   chart.setAttribute('height', String(CHART_HEIGHT))
 
-  // The axis starts at 0 and fits only results from the current settings.
-  const highest = Math.max(...line, current?.cloudiness ?? 0) || 1
+  // The axis starts at 0, fits only results from the current settings, and
+  // never shrinks while their line fills in.
+  for (const value of line) {
+    if (value !== undefined && value > axisHighest) axisHighest = value
+  }
+  const highest = axisHighest || 1
   const step = tickStep(highest)
   const ticks = Math.ceil(highest / step)
   const top = ticks * step
@@ -303,6 +380,9 @@ function drawChart(): void {
     MARGIN.left + (dose / MAX_DOSE) * (right - MARGIN.left)
   const y = (value: number) => bottom - (value / top) * (bottom - MARGIN.top)
 
+  // Until the untreated result is known the height of the axis is a guess, so
+  // no heights are shown yet.
+  const scaled = line[0] !== undefined
   const parts: SVGElement[] = []
   for (let i = 0; i <= ticks; i += 1) {
     const at = y(i * step)
@@ -317,7 +397,7 @@ function drawChart(): void {
       svg(
         'text',
         { x: MARGIN.left - 8, y: at + 4, 'text-anchor': 'end' },
-        (i * step).toFixed(places),
+        scaled ? (i * step).toFixed(places) : '',
       ),
     )
   }
@@ -373,25 +453,27 @@ function drawChart(): void {
       y2: bottom,
     }),
   )
-  if (line.length > 0) {
-    parts.push(
-      svg('polyline', {
-        class: 'data-line',
-        points: line
-          .map((value, i) => `${x(LINE_DOSES[i]!)},${y(value)}`)
-          .join(' '),
-      }),
-      ...line.map((value, i) =>
+  // A segment only ever joins two doses 1 mg/L apart that have both been
+  // worked out, so no line crosses a value the model did not produce.
+  let path = ''
+  const dots: SVGElement[] = []
+  line.forEach((value, dose) => {
+    if (!scaled || value === undefined) return
+    const joined = line[dose - 1] !== undefined
+    path += `${joined ? 'L' : 'M'}${x(dose)},${y(value)}`
+    if (filled < DOSE_COUNT) {
+      dots.push(
         svg('circle', {
           class: 'data-point',
-          cx: x(LINE_DOSES[i]!),
+          cx: x(dose),
           cy: y(value),
-          r: 2.5,
+          r: 2,
         }),
-      ),
-    )
-  }
-  if (current) {
+      )
+    }
+  })
+  if (path) parts.push(svg('path', { class: 'data-line', d: path }), ...dots)
+  if (current && scaled) {
     parts.push(
       svg('circle', {
         class: 'marker-point',
@@ -406,45 +488,74 @@ function drawChart(): void {
 
 /** The same chart in words and in a table, for screen readers. */
 function describeChart(): void {
-  const done = line.length === LINE_DOSES.length
-  const status = byId('chart-status')
-  const message = done
-    ? `Line complete for ${WATER_NAMES[settings.water]}, added alkalinity ${settings.added} mg/L, mixing ${settings.mixing} per second.`
-    : 'Drawing the line…'
-  // Set only on change, so that screen readers do not repeat it.
-  if (status.textContent !== message) status.textContent = message
+  const done = filled === DOSE_COUNT
+  byId('chart-status').textContent = done
+    ? `Line complete for ${WATER_NAMES[settings.water]}, added alkalinity ${settings.added} mg/L, slow mixing ${settings.mixing} per second.`
+    : `Still filling in: ${filled} of ${DOSE_COUNT} doses worked out.`
   const now = current
-    ? ` At your dose of ${settings.alum} mg/L it is ${current.cloudiness.toFixed(2)}.`
+    ? ` At your dose of ${settings.alum} mg/L it is ${fixed(current.cloudiness, 2)}.`
     : ''
-  byId('chart-desc').textContent =
-    (done
-      ? `Cloudiness on a relative scale for alum from 0 to 100 mg/L. It ranges from ${Math.min(...line).toFixed(2)} to ${Math.max(...line).toFixed(2)}. Lower is clearer. Every value is in the table below the chart.`
-      : 'The line is still being drawn.') + now
-  const rows = byId('chart-rows')
-  // The line only grows or starts again empty, so its length shows any change.
-  if (rows.childElementCount === line.length) return
-  rows.replaceChildren(
-    ...line.map((value, i) => {
+  let summary = 'The chart is still filling in.'
+  if (done) {
+    const all = line as number[]
+    summary = `Cloudiness on a relative scale for alum from 0 to 100 mg/L. It ranges from ${fixed(Math.min(...all), 2)} to ${fixed(Math.max(...all), 2)}. Lower is clearer. The table below the chart lists every ${COARSE_STEP} mg/L and your dose.`
+  }
+  byId('chart-desc').textContent = summary + now
+  fillTable()
+}
+
+function fillTable(): void {
+  const rows: [number, string][] = []
+  line.forEach((value, dose) => {
+    if (dose % COARSE_STEP !== 0 && dose !== settings.alum) return
+    rows.push([dose, value === undefined ? '…' : fixed(value, 2)])
+  })
+  // Rebuilt only on a change, so a screen reader keeps its place.
+  const shows = `${settings.alum}:${rows.join()}`
+  if (shows === tableShows) return
+  tableShows = shows
+  byId('chart-rows').replaceChildren(
+    ...rows.map(([dose, value]) => {
       const row = element('tr')
+      const yours = dose === settings.alum
       row.append(
-        element('td', String(LINE_DOSES[i])),
-        element('td', value.toFixed(2)),
+        element('td', yours ? `${dose} (your dose)` : String(dose)),
+        element('td', value),
       )
       return row
     }),
   )
 }
 
-const values = buildReadouts()
+const cards = buildReadouts()
+
+/** Speaks the result once the settings have stopped changing. */
+function announce(result: TrialResult): void {
+  clearTimeout(announceTimer)
+  announceTimer = window.setTimeout(() => {
+    const { attachment } = result
+    byId('announce').textContent =
+      `Cloudiness after settling ${fixed(result.cloudiness, 2)}, relative scale. ` +
+      `Particle charge alone: ${chargeWords(attachment)}. ` +
+      `Sweep floc: ${sweepWords(attachment)}.`
+  }, ANNOUNCE_AFTER_MS)
+}
 
 function showCurrent(result: TrialResult): void {
   READOUTS.forEach((readout, i) => {
-    values[i]!.textContent = readout.value(result, settings)
+    const { value, detail } = cards[i]!
+    value.textContent = readout.value(result, settings)
+    detail.replaceChildren(
+      ...(readout.detail?.(result) ?? []).map((text) => element('p', text)),
+    )
   })
+  byId('now-value').textContent = fixed(result.cloudiness, 2)
+  document.body.classList.remove('stale')
+  announce(result)
 }
 
 function needsWork(): boolean {
-  return currentStale || line.length < LINE_DOSES.length
+  return currentStale || filled < DOSE_COUNT
 }
 
 function requestWork(): void {
@@ -457,14 +568,16 @@ function requestWork(): void {
 // line so that dragging the dose slider does not stall it.
 function work(): void {
   frameRequested = false
-  const linePending = line.length < LINE_DOSES.length
+  const linePending = filled < DOSE_COUNT
   lastFrameWasCurrent = currentStale && !(lastFrameWasCurrent && linePending)
   if (lastFrameWasCurrent) {
     current = trial(settings.alum)
     currentStale = false
+    record(settings.alum, current.cloudiness)
     showCurrent(current)
   } else if (linePending) {
-    line.push(trial(LINE_DOSES[line.length]!).cloudiness)
+    const dose = nextDose()
+    record(dose, trial(dose).cloudiness)
   }
   drawChart()
   describeChart()
@@ -474,13 +587,18 @@ function work(): void {
 function refresh(): void {
   current = null
   currentStale = true
+  // Dim the old numbers until the new ones are ready.
+  document.body.classList.add('stale')
+  clearTimeout(announceTimer)
   drawChart()
   describeChart()
   requestWork()
 }
 
 function restartLine(): void {
-  line = []
+  line = emptyLine()
+  filled = 0
+  axisHighest = 0
   refresh()
 }
 

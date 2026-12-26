@@ -107,6 +107,8 @@
       input {
         accent-color: var(--accent);
         margin: 0;
+        /* Keeps a focused control clear of the narrow-screen result line. */
+        scroll-margin-top: 4.5rem;
       }
       input[type='radio'] {
         width: 1.1rem;
@@ -115,7 +117,7 @@
       .slider {
         margin-top: 1rem;
       }
-      .slider output {
+      .slider-value {
         display: block;
         font-size: 1.15rem;
         font-variant-numeric: tabular-nums;
@@ -210,6 +212,34 @@
         font-weight: 400;
         color: var(--muted);
       }
+      .detail p {
+        margin: 0 0 0.4rem;
+        font-size: 0.9rem;
+      }
+      .stale .value,
+      .stale .detail,
+      .stale .now strong {
+        opacity: 0.3;
+      }
+      .now {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0 0 0.8rem;
+        padding: 0.5rem 0.75rem;
+        background: #e8f2f7;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .now strong {
+        font-size: 1.3rem;
+      }
+      @media (min-width: 52rem) {
+        .now {
+          display: none;
+        }
+      }
       summary {
         cursor: pointer;
         color: var(--accent);
@@ -256,6 +286,9 @@
     <main>
       <form class="panel controls" id="controls">
         <h2>Settings</h2>
+        <p class="now" aria-hidden="true">
+          Cloudiness now: <strong id="now-value">…</strong> (relative scale)
+        </p>
         <fieldset class="waters" id="waters">
           <legend>Water</legend>
         </fieldset>
@@ -265,14 +298,14 @@
         <section class="panel" aria-labelledby="chart-heading">
           <h2 id="chart-heading">Final cloudiness at each alum dose</h2>
           <p class="note" id="chart-key">
-            Lower is clearer. Solid line: every 5 mg/L of alum. Dashed marker:
-            your current dose.
+            Lower is clearer. Solid line: a result every 1 mg/L of alum. Dashed
+            marker: your current dose.
           </p>
           <svg id="chart" role="img" aria-labelledby="chart-title chart-desc">
             <title id="chart-title">Final cloudiness at each alum dose</title>
             <desc id="chart-desc"></desc>
           </svg>
-          <p class="note" id="chart-status" role="status"></p>
+          <p class="note" id="chart-status"></p>
           <details>
             <summary>Show the numbers</summary>
             <table>
@@ -292,6 +325,7 @@
         </section>
       </div>
     </main>
+    <p class="visually-hidden" id="announce" role="status"></p>
     <noscript>This preview needs JavaScript.</noscript>
     <script type="module" src="/src/chemistryPreview.ts"></script>
   </body>
