@@ -185,15 +185,20 @@ describe('runTrial', () => {
       inputFor(WATERS.storm, 80),
       inputFor(WATERS.storm, 30, 0, 10),
       inputFor(WATERS.cold, 30),
+      // The heaviest dose the vessel accepts, where growth is hardest to step.
+      inputFor(WATERS.calm, 100, 0, 150),
+      inputFor(WATERS.storm, 100, 0, 100),
     ]
 
     for (const input of cases) {
-      const coarse = runTrial(input, 0.125).cloudiness
-      const fine = runTrial(input, 0.0625).cloudiness
+      const coarse = runTrial(input, 0.125)
+      const fine = runTrial(input, 0.0625)
 
       // Equal results would mean the step length was never passed on.
-      expect(coarse).not.toBe(fine)
-      expect(Math.abs(coarse - fine)).toBeLessThan(0.15)
+      expect(coarse.cloudiness).not.toBe(fine.cloudiness)
+      expect(Math.abs(coarse.cloudiness - fine.cloudiness)).toBeLessThan(0.15)
+      expect(coarse.flocMicrons / fine.flocMicrons).toBeGreaterThan(0.9)
+      expect(coarse.flocMicrons / fine.flocMicrons).toBeLessThan(1.1)
     }
   })
 })

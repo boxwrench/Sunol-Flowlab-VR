@@ -32,7 +32,7 @@ v1 tracks 500 particles in one tank. v2 needs seven live vessels that agree. Eac
 A throwaway prototype was run before this plan was written:
 
 - pH matched USGS PHREEQC within 0.10 in 20 of 20 cases, and within 0.03 in 18.
-- A time step of 1 s gave a false "best mixing speed". Most of that came from a wrong cap in the pair loop, found in the final review. With the cap fixed, the results tested settle at 0.125 s. **The step is 0.125 s and must not be raised to save time** without rerunning Task 5's step-size test.
+- A time step of 1 s gave a false "best mixing speed". Most of that came from a wrong cap in the pair loop, found in the final review. With the cap fixed, the results tested settle at 0.125 s. Above about 115 mg/L of alum with fast mixing they do not, so the vessel accepts at most 100 mg/L. **The step is 0.125 s and must not be raised to save time** without rerunning Task 5's step-size test.
 - All 13 tuned settings were moved up and down 20%. Rerun after the cap fix, added alkalinity helped low-alkalinity water in all 26 cases. Storm water stayed cloudy at 15 mg/L in 25 of them; the exception was `chargeZeroPh` raised 20%. Calm water's narrow window at 15 mg/L is more delicate: it closed in some cases, leaving calm water needing 25 to 35 mg/L. So calm water needing less alum than storm water is a result of these settings, not a firm law.
 
 **One lesson changed.** The design says too much alum makes calm water worse. The model shows something more specific: 15 mg/L works by neutralising charge, 20 mg/L overshoots and turns cloudy again, and 30 mg/L and up works by sweep floc. Beyond that, more alum barely helps while using chemical and alkalinity and making more sludge. This follows the design's rule to change the lesson, not the result.

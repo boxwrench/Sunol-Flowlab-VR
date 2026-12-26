@@ -198,6 +198,11 @@ describe('reference point', () => {
 })
 
 describe('createVessel', () => {
+  it('rejects more alum than its time step can handle', () => {
+    expect(() => vesselFor('calm', 100, 150)).not.toThrow()
+    expect(() => vesselFor('calm', 101, 40)).toThrow(/alumMgL/)
+  })
+
   it('rejects bad mixing', () => {
     for (const mixingG of [Number.NaN, 9, 151]) {
       expect(() => vesselFor('calm', 30, mixingG)).toThrow(/mixingG/)

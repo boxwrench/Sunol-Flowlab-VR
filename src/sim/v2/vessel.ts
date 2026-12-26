@@ -48,6 +48,9 @@ const CLASSES = config.sizeClasses
 const CLASS_MASS = Float64Array.from({ length: CLASSES }, (_, i) => 2 ** i)
 
 // Our assumption: these limits bound what the model accepts.
+// Above about 115 mg/L of alum with fast mixing, the shipped time step is too
+// coarse and flocs grow without limit, so the vessel stops below that.
+const HIGHEST_ALUM_MG_L = 100
 const LOWEST_MIXING_G = 10
 const HIGHEST_MIXING_G = 150
 // Standard formula weight of Al(OH)3, g/mol.
@@ -145,6 +148,7 @@ export function createVessel(
   stepSeconds: number = config.stepSeconds,
 ): Vessel {
   assertInRange('mixingG', input.mixingG, LOWEST_MIXING_G, HIGHEST_MIXING_G)
+  assertInRange('alumMgL', input.treatment.alumMgL, 0, HIGHEST_ALUM_MG_L)
   if (!Number.isFinite(stepSeconds) || stepSeconds <= 0) {
     throw new RangeError(
       `stepSeconds must be positive and finite, got ${stepSeconds}`,
