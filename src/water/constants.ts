@@ -63,5 +63,7 @@ export function equilibriumConstants(
 
 export function viscosityPaS(temperatureC: number): number {
   // Our assumption: the common empirical fit for liquid water (Pa s, T in K).
+  // Checked against Table 1, page 3 of Filip and Pivokonsky 2026,
+  // https://doi.org/10.3390/environments13010040.
   return 2.414e-5 * 10 ** (247.8 / (temperatureC + KELVIN_OFFSET - 140))
 }

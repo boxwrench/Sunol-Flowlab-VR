@@ -30,6 +30,9 @@ export function runTrial(
 
   const { equilibrium, attachment } = vessel
   const finalCloudiness = cloudiness(vessel)
+  // treatedWater does not yet carry dissolved aluminum or excess acidity, and
+  // extreme inputs can fall outside validateWater's limits. Settle both when a
+  // second lab needs them.
   return {
     equilibrium,
     attachment,

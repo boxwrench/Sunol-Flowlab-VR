@@ -10,6 +10,7 @@ export type ReadoutId =
   | 'solidAluminum'
   | 'charge'
   | 'cloudiness'
+  | 'flocSize'
   | 'temperature'
   | 'mixing'
 
@@ -407,6 +408,7 @@ export const READOUT_CLAIMS: Readonly<Record<ReadoutId, readonly string[]>> = {
     'not-operating-guidance',
     'invented-waters',
   ],
+  flocSize: ['floc-size-limit', 'collision-and-breakage-settings'],
   temperature: [
     'cold-water-thicker',
     'cold-water-settling',

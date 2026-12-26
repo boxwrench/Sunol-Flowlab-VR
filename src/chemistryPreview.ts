@@ -69,10 +69,11 @@ function fixed(value: number, places: number): string {
 
 // Where this page changes its words, on the model's 0 to 1 scales. These only
 // describe the model; they say nothing about whether a dose is a good one.
-// Our assumption: all three cut-offs.
+// Our assumption: every cut-off.
 const CHARGE_STICKS_FROM = 0.75 // neutralisation
 const CHARGE_PARTLY_FROM = 0.25 // neutralisation
 const SWEEP_PARTLY_FROM = 0.25 // sweep
+const SWEEP_CAN_CLEAR_FROM = 0.4 // sweep
 const SWEEP_STRONG_FROM = 0.5 // sweep
 
 function chargeWords({ charge, neutralisation }: Attachment): string {
@@ -95,7 +96,7 @@ function chargeDetail({ attachment }: TrialResult): string[] {
   ]
   const overshot =
     attachment.charge > 0 && attachment.neutralisation < CHARGE_STICKS_FROM
-  if (overshot && attachment.sweep >= SWEEP_STRONG_FROM) {
+  if (overshot && attachment.sweep >= SWEEP_CAN_CLEAR_FROM) {
     lines.push('Charge has overshot, but sweep floc can still clear the water.')
   }
   return lines
@@ -143,8 +144,7 @@ const READOUTS: readonly Readout[] = [
   {
     title: 'Floc size after slow mixing',
     unit: 'µm',
-    // Floc size has no list of its own, so these are the claims about it.
-    claimIds: ['floc-size-limit', 'collision-and-breakage-settings'],
+    claimIds: READOUT_CLAIMS.flocSize,
     value: (r) => fixed(r.flocMicrons, 0),
   },
   {

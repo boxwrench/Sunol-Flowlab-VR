@@ -39,7 +39,7 @@ export const COAGULATION_CONFIG = Object.freeze({
   primaryDiameterM: 2e-6,
   // Dimensionless. Simplified; v1's 2.0 made flocs grow unrealistically fast.
   fractalDimension: 2.3,
-  // kg/m³. Clay (2650) less water.
+  // kg/m³. Our assumption: clay at 2650, less water at 1000.
   particleDensityExcessKgM3: 1650,
   // mL/g. Our assumption: swollen, mostly water.
   precipitateVolumeMlPerG: 25,

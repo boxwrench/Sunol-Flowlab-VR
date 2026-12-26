@@ -22,6 +22,7 @@ describe('claims', () => {
       'charge',
       'cloudiness',
       'dissolvedAluminum',
+      'flocSize',
       'mixing',
       'ph',
       'solidAluminum',
