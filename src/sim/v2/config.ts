@@ -47,8 +47,8 @@ export const COAGULATION_CONFIG = Object.freeze({
   precipitateDensityExcessKgM3: 100,
   // Dimensionless. Our assumption, relative to clay.
   precipitateCloudiness: 0.25,
-  // Count. Numerical.
-  sizeClasses: 26,
+  // Count. Numerical; enough that almost no mass reaches the top class.
+  sizeClasses: 32,
   // s. Numerical; see Task 5.
   stepSeconds: 0.125,
   // s. Simplified.

@@ -69,6 +69,28 @@ describe('stepVessel', () => {
     expect(meanFlocMicrons(vessel)).toBeLessThan(550)
   })
 
+  it('has enough size classes for the largest flocs', () => {
+    for (const [water, mixingG] of [
+      [WATERS.storm, 10],
+      [{ ...WATERS.storm, solidsMgL: 1000 }, 40],
+      [WATERS.calm, 10],
+    ] as const) {
+      const vessel = createVessel({
+        water,
+        treatment: { alumMgL: 100, addedAlkalinityMgL: 0 },
+        mixingG,
+      })
+      stepVessel(vessel, RAPID_MIX_STEPS + FLOCCULATION_STEPS)
+
+      const top = vessel.suspended.length - 1
+      const topMass = vessel.suspended[top]! * 2 ** top
+      expect(
+        topMass / vessel.initialMass,
+        `solids ${water.solidsMgL}, G ${mixingG}`,
+      ).toBeLessThan(0.001)
+    }
+  })
+
   it('changes phase on the step that ends each one', () => {
     const vessel = vesselFor('calm', 30, 40)
     expect(vessel.phase).toBe('rapidMix')

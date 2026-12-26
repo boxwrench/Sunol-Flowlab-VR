@@ -25,7 +25,7 @@
 
 ## Decision to know about: size classes instead of individual particles
 
-v1 tracks 500 particles in one tank. v2 needs seven live vessels that agree. Each vessel therefore stores how many flocs exist in each of 26 size classes, where each class has twice the mass of the one before. The renderer later draws representative flocs from those counts. This keeps v1's promises (fixed step, exact mass conservation, repeatable, one clarity record) and needs no random numbers. A seed is only needed later, to place drawn flocs.
+v1 tracks 500 particles in one tank. v2 needs seven live vessels that agree. Each vessel therefore stores how many flocs exist in each of 32 size classes, where each class has twice the mass of the one before. The renderer later draws representative flocs from those counts. This keeps v1's promises (fixed step, exact mass conservation, repeatable, one clarity record) and needs no random numbers. A seed is only needed later, to place drawn flocs.
 
 ## Evidence behind the numbers
 
@@ -354,7 +354,7 @@ export function solveAttachment(water: WaterState, eq: Equilibrium): Attachment
 | `precipitateVolumeMlPerG`      | 25      | Our assumption: swollen, mostly water                     |
 | `precipitateDensityExcessKgM3` | 100     | Our assumption                                            |
 | `precipitateCloudiness`        | 0.25    | Our assumption, relative to clay                          |
-| `sizeClasses`                  | 26      | Numerical                                                 |
+| `sizeClasses`                  | 32      | Numerical                                                 |
 | `stepSeconds`                  | 0.125   | Numerical; see Task 5                                     |
 | `rapidMixSeconds`, `rapidMixG` | 60, 300 | Simplified                                                |
 | `flocculationSeconds`          | 1200    | Simplified                                                |
