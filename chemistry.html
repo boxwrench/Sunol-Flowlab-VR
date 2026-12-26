@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <title>Temporary preview: coagulation chemistry</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #14232b;
+        --muted: #4a5a64;
+        --line: #d3dce1;
+        --control: #6b7b85;
+        --accent: #0b5e8a;
+        --marker: #a3400f;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: var(--ink);
+        background: #f4f7f8;
+        line-height: 1.45;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header,
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+      header {
+        padding-bottom: 0;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0.4rem 0 0.2rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 0 0 0.6rem;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 0.15rem 0.6rem;
+        border: 1px solid #8a5a00;
+        border-radius: 99px;
+        color: #6b4500;
+        background: #fff4d6;
+      }
+      .warning {
+        margin: 0;
+        color: var(--muted);
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+        align-items: start;
+      }
+      @media (min-width: 52rem) {
+        main {
+          grid-template-columns: 19rem minmax(0, 1fr);
+        }
+        .controls {
+          position: sticky;
+          top: 1rem;
+        }
+      }
+      .results {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+      }
+      .panel,
+      .readout {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 1rem;
+      }
+      fieldset {
+        border: 0;
+        margin: 0 0 1rem;
+        padding: 0;
+      }
+      legend,
+      .slider label {
+        font-weight: 600;
+        padding: 0;
+      }
+      .waters label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 0;
+        cursor: pointer;
+      }
+      input {
+        accent-color: var(--accent);
+        margin: 0;
+      }
+      input[type='radio'] {
+        width: 1.1rem;
+        height: 1.1rem;
+      }
+      .slider {
+        margin-top: 1rem;
+      }
+      .slider output {
+        display: block;
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type='range'] {
+        width: 100%;
+        height: 2rem;
+      }
+      .range-ends {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      :focus-visible {
+        outline: 3px solid #c25400;
+        outline-offset: 3px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        overflow: visible;
+      }
+      svg text {
+        fill: var(--muted);
+        font-size: 12px;
+      }
+      svg .axis-title {
+        fill: var(--ink);
+        font-weight: 600;
+      }
+      .grid-line {
+        stroke: var(--line);
+      }
+      .axis-line {
+        stroke: var(--control);
+      }
+      .data-line {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.5;
+      }
+      .data-point {
+        fill: var(--accent);
+      }
+      .marker-line {
+        stroke: var(--marker);
+        stroke-width: 1.5;
+        stroke-dasharray: 5 4;
+      }
+      .marker-point {
+        fill: #fff;
+        stroke: var(--marker);
+        stroke-width: 3;
+      }
+      .note {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin: 0.4rem 0 0;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 0.5rem;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 0.2rem 1rem 0.2rem 0;
+        text-align: right;
+      }
+      .readouts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+        gap: 0.75rem;
+        align-items: start;
+      }
+      .readout h3 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin: 0;
+      }
+      .value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0.1rem 0 0.4rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .value small {
+        font-size: 0.9rem;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-weight: 600;
+        width: fit-content;
+      }
+      .claims {
+        padding-left: 1.1rem;
+        margin: 0.5rem 0 0;
+        font-size: 0.9rem;
+      }
+      .claims li {
+        margin-bottom: 0.7rem;
+        overflow-wrap: anywhere;
+      }
+      .claims p {
+        margin: 0;
+      }
+      .claim-label {
+        font-weight: 700;
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="badge">Temporary preview</span>
+      <h1>Coagulation chemistry</h1>
+      <p class="warning">
+        Invented waters. For learning, not for running a plant.
+      </p>
+    </header>
+    <main>
+      <form class="panel controls" id="controls">
+        <h2>Settings</h2>
+        <fieldset class="waters" id="waters">
+          <legend>Water</legend>
+        </fieldset>
+        <div id="sliders"></div>
+      </form>
+      <div class="results">
+        <section class="panel" aria-labelledby="chart-heading">
+          <h2 id="chart-heading">Final cloudiness at each alum dose</h2>
+          <p class="note" id="chart-key">
+            Lower is clearer. Solid line: every 5 mg/L of alum. Dashed marker:
+            your current dose.
+          </p>
+          <svg id="chart" role="img" aria-labelledby="chart-title chart-desc">
+            <title id="chart-title">Final cloudiness at each alum dose</title>
+            <desc id="chart-desc"></desc>
+          </svg>
+          <p class="note" id="chart-status" role="status"></p>
+          <details>
+            <summary>Show the numbers</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Alum (mg/L)</th>
+                  <th scope="col">Cloudiness (relative)</th>
+                </tr>
+              </thead>
+              <tbody id="chart-rows"></tbody>
+            </table>
+          </details>
+        </section>
+        <section aria-labelledby="readout-heading">
+          <h2 id="readout-heading">Results at your settings</h2>
+          <div class="readouts" id="readouts"></div>
+        </section>
+      </div>
+    </main>
+    <noscript>This preview needs JavaScript.</noscript>
+    <script type="module" src="/src/chemistryPreview.ts"></script>
+  </body>
+</html>
