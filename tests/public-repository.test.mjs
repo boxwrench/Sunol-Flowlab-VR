@@ -36,7 +36,7 @@ test('session handoff identifies plan authority and released hosted evidence', a
   assert.match(handoff, /hosted HTTPS deployment is\s+authorized and live/)
   assert.match(handoff, /Hosted Quest entry/)
   assert.match(handoff, /Current milestone: `v0\.1\.0` released/)
-  assert.match(handoff, /Narrated Quest demonstration/)
+  assert.match(handoff, /narrated Quest demonstration/i)
   assert.match(
     handoff,
     /release notes, and `v0\.1\.0` publication are complete/,
