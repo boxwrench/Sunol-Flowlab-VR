@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { equilibriumConstants } from './constants'
 import { dissolvedAluminumMgLAt, solveEquilibrium } from './equilibrium'
 import fixture from './fixtures/phreeqc.json'
 import { validateWater, WATERS, type WaterId } from './waterState'
@@ -53,13 +54,74 @@ describe('water equilibrium', () => {
     expect(result.alkalinityMgL).toBeGreaterThanOrEqual(0)
   })
 
+  it('accounts for all the aluminum that was dosed', () => {
+    const result = solveEquilibrium(WATERS.calm, { ...none, alumMgL: 40 })
+    const totalMolL = (40 / 1000 / 594) * 2
+    expect(result.totalAluminumMolL).toBeCloseTo(totalMolL, 12)
+    expect(result.solidAluminumMgL).toBeGreaterThan(0)
+    expect(result.dissolvedAluminumMgL + result.solidAluminumMgL).toBeCloseTo(
+      totalMolL * 26.98 * 1000,
+      9,
+    )
+  })
+
+  // Solved separately from the same published constants. A carbonate factor of
+  // 1 would give 7.38, and the wrong Al(OH)4 charge sign 9.83.
+  it('counts carbonate twice and Al(OH)4 as negative at high pH', () => {
+    const water = {
+      ...WATERS.calm,
+      alkalinityMgL: 200,
+      ph: 10,
+      temperatureC: 25,
+    }
+    const result = solveEquilibrium(water, { ...none, alumMgL: 40 })
+    expect(result.ph).toBeCloseTo(9.6012, 3)
+  })
+
   it.each([
-    { alkalinityMgL: 0 },
+    WATERS.calm,
+    WATERS.storm,
+    WATERS.lowAlkalinity,
+    WATERS.cold,
+    { ...WATERS.calm, ph: 4 },
+    { ...WATERS.calm, ph: 10, alkalinityMgL: 200 },
+    { ...WATERS.calm, temperatureC: 0, alkalinityMgL: 500 },
+    { ...WATERS.calm, temperatureC: 35, ph: 6, alkalinityMgL: 5 },
+  ])('leaves untreated water as it was: %o', (water) => {
+    const result = solveEquilibrium(water, none)
+    expect(Math.abs(result.ph - water.ph)).toBeLessThanOrEqual(1e-6)
+    expect(
+      Math.abs(result.alkalinityMgL / water.alkalinityMgL - 1),
+    ).toBeLessThanOrEqual(1e-6)
+  })
+
+  it.each([10, 8])('rejects alkalinity too low to exist at pH %s', (ph) => {
+    const water = { ...WATERS.calm, ph, alkalinityMgL: 0 }
+    const message = /alkalinityMgL.*too low for pH/
+    expect(() => validateWater(water)).toThrow(RangeError)
+    expect(() => validateWater(water)).toThrow(message)
+    expect(() => solveEquilibrium(water, none)).toThrow(message)
+  })
+
+  it.each([0, 18, 25, 35])('accepts pure water at %s C', (temperatureC) => {
+    const neutralPh = -Math.log10(
+      Math.sqrt(equilibriumConstants(temperatureC).kw),
+    )
+    const water = {
+      ...WATERS.calm,
+      alkalinityMgL: 0,
+      ph: neutralPh,
+      temperatureC,
+    }
+    expect(solveEquilibrium(water, none).ph).toBeCloseTo(neutralPh, 6)
+  })
+
+  it.each([
+    { alkalinityMgL: 0, ph: 7 },
     { alkalinityMgL: 500 },
     { ph: 4 },
     { ph: 10 },
     { ph: 4, alkalinityMgL: 0 },
-    { ph: 10, alkalinityMgL: 0 },
     { temperatureC: 0 },
     { temperatureC: 35 },
     { solidsMgL: 0 },

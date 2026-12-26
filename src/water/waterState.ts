@@ -1,3 +1,5 @@
+import { equilibriumConstants } from './constants'
+
 export interface WaterState {
   readonly alkalinityMgL: number // as CaCO3, 0 to 500
   readonly ph: number // 4 to 10
@@ -48,10 +50,25 @@ export function assertInRange(
   }
 }
 
+// Our assumption: this much below zero, in equivalents per liter, is rounding.
+const ROUNDING_EQUIVALENTS_PER_L = 1e-12
+
 // Our assumption: these limits bound what the model accepts.
 export function validateWater(water: WaterState): void {
   assertInRange('alkalinityMgL', water.alkalinityMgL, 0, 500)
   assertInRange('ph', water.ph, 4, 10)
   assertInRange('temperatureC', water.temperatureC, 0, 35)
   assertInRange('solidsMgL', water.solidsMgL, 0, 1000)
+
+  // Hydroxide alone gives a high pH some alkalinity. Less than that would mean
+  // a negative amount of inorganic carbon.
+  const h = 10 ** -water.ph
+  const { kw } = equilibriumConstants(water.temperatureC)
+  // 50,000 mg CaCO3 per equivalent (standard equivalent weight).
+  const carbonEquivalents = water.alkalinityMgL / 50000 - kw / h + h
+  if (carbonEquivalents < -ROUNDING_EQUIVALENTS_PER_L) {
+    throw new RangeError(
+      `alkalinityMgL ${water.alkalinityMgL} is too low for pH ${water.ph}`,
+    )
+  }
 }

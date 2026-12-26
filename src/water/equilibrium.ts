@@ -87,6 +87,7 @@ export function solveEquilibrium(
   const rawH = 10 ** -water.ph
   const rawAlkalinity = water.alkalinityMgL / CACO3_MG_PER_EQUIVALENT
   const added = treatment.addedAlkalinityMgL / CACO3_MG_PER_EQUIVALENT
+  // validateWater has rejected real negatives, so this only removes rounding.
   const rawCarbon = Math.max(
     0,
     (rawAlkalinity - k.kw / rawH + rawH) / carbonCharge(rawH, k),
