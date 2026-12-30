@@ -183,7 +183,7 @@ Temperature · about 11 seconds · **Record now**
 
 Mixing speed · about 11 seconds · **Record now**
 
-> Mixing helps particles find each other. Too gentle, and they rarely meet. Too rough, and the floc tears apart. The useful speed is somewhere in between.
+> Mixing helps particles find each other. Too rough, and the floc tears apart. Too gentle, and at modest doses they rarely meet. The best speed depends on the dose.
 
 ## 4. Free lab: jars and tank
 
